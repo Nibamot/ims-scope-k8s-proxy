@@ -154,10 +154,10 @@ func proxyEnv(t *testing.T, env map[string]string) {
 
 	for _, key := range []string{
 		"KUBECONFIG",
-		"FREELENS_PROXY_CONTEXT",
-		"FREELENS_PROXY_API_PREFIX",
-		"FREELENS_PROXY_CERT",
-		"FREELENS_PROXY_KEY",
+		"IMS_SCOPE_PROXY_CONTEXT",
+		"IMS_SCOPE_PROXY_API_PREFIX",
+		"IMS_SCOPE_PROXY_CERT",
+		"IMS_SCOPE_PROXY_KEY",
 	} {
 		t.Setenv(key, env[key])
 	}
@@ -287,7 +287,7 @@ func TestProxyAPIPrefix(t *testing.T) {
 
 			p := startProxy(t, map[string]string{
 				"KUBECONFIG":                kubeconfig,
-				"FREELENS_PROXY_API_PREFIX": tt.apiPrefix,
+				"IMS_SCOPE_PROXY_API_PREFIX": tt.apiPrefix,
 			})
 
 			if !strings.Contains(p.out.String(), "api prefix: "+tt.want+"\n") {
@@ -336,12 +336,12 @@ func TestProxyFlagOverridesVariable(t *testing.T) {
 		},
 		{
 			name: "context from the variable",
-			env:  map[string]string{"KUBECONFIG": kubeconfig, "FREELENS_PROXY_CONTEXT": "b"},
+			env:  map[string]string{"KUBECONFIG": kubeconfig, "IMS_SCOPE_PROXY_CONTEXT": "b"},
 			want: "b",
 		},
 		{
 			name: "context from the flag",
-			env:  map[string]string{"KUBECONFIG": kubeconfig, "FREELENS_PROXY_CONTEXT": "a"},
+			env:  map[string]string{"KUBECONFIG": kubeconfig, "IMS_SCOPE_PROXY_CONTEXT": "a"},
 			args: []string{"--context", "b"},
 			want: "b",
 		},
@@ -353,7 +353,7 @@ func TestProxyFlagOverridesVariable(t *testing.T) {
 		},
 		{
 			name:   "API prefix from the flag",
-			env:    map[string]string{"KUBECONFIG": kubeconfig, "FREELENS_PROXY_API_PREFIX": "foo"},
+			env:    map[string]string{"KUBECONFIG": kubeconfig, "IMS_SCOPE_PROXY_API_PREFIX": "foo"},
 			args:   []string{"--api-prefix", "bar"},
 			prefix: "/bar/",
 			want:   "a",
@@ -386,7 +386,7 @@ func TestProxyKubeconfigList(t *testing.T) {
 	// As for kubectl, KUBECONFIG may list several files, which are merged.
 	p := startProxy(t, map[string]string{
 		"KUBECONFIG":             first + string(filepath.ListSeparator) + second,
-		"FREELENS_PROXY_CONTEXT": "b",
+		"IMS_SCOPE_PROXY_CONTEXT": "b",
 	})
 
 	status, name := getVersion(t, testClient, "http://"+p.addr+"/version")
@@ -409,7 +409,7 @@ func selfSignedCert(t *testing.T) (string, string, *x509.CertPool) {
 
 	template := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "freelens-k8s-proxy test"},
+		Subject:               pkix.Name{CommonName: "ims-scope-k8s-proxy test"},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(time.Hour),
 		IPAddresses:           []net.IP{net.IPv4(127, 0, 0, 1)},
@@ -451,8 +451,8 @@ func TestProxyTLS(t *testing.T) {
 
 	p := startProxy(t, map[string]string{
 		"KUBECONFIG":          kubeconfig,
-		"FREELENS_PROXY_CERT": cert,
-		"FREELENS_PROXY_KEY":  key,
+		"IMS_SCOPE_PROXY_CERT": cert,
+		"IMS_SCOPE_PROXY_KEY":  key,
 	})
 
 	t.Run("HTTPS", func(t *testing.T) {
@@ -536,15 +536,15 @@ func TestProxyStartError(t *testing.T) {
 		},
 		{
 			name:    "unknown context",
-			env:     map[string]string{"KUBECONFIG": kubeconfig, "FREELENS_PROXY_CONTEXT": "missing"},
+			env:     map[string]string{"KUBECONFIG": kubeconfig, "IMS_SCOPE_PROXY_CONTEXT": "missing"},
 			message: "failed to initialize kubeconfig",
 		},
 		{
 			name: "invalid certificate",
 			env: map[string]string{
 				"KUBECONFIG":          kubeconfig,
-				"FREELENS_PROXY_CERT": "not a certificate",
-				"FREELENS_PROXY_KEY":  "not a key",
+				"IMS_SCOPE_PROXY_CERT": "not a certificate",
+				"IMS_SCOPE_PROXY_KEY":  "not a key",
 			},
 			message: "failed to get listener",
 		},
@@ -564,7 +564,7 @@ func TestProxyStartError(t *testing.T) {
 				t.Errorf("error = %v, want it to contain %q", err, tt.message)
 			}
 
-			// Freelens waits for this line, so a failed start must not print it.
+			// IMS-Scope waits for this line, so a failed start must not print it.
 			if strings.Contains(out, "starting to serve on") {
 				t.Errorf("output = %q, want no listener", out)
 			}

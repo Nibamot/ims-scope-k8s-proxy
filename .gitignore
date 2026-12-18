@@ -6,7 +6,7 @@
 *.log
 dist/
 tmp/
-/freelens-k8s-proxy
+/ims-scope-k8s-proxy
 .DS_Store
 .idea
 .vscode

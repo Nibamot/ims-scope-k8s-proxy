@@ -57,7 +57,7 @@ jobs:
         run: go test ./...
 
       - name: Run GoReleaser
-        run: goreleaser build --clean --snapshot --single-target --output freelens-k8s-proxy
+        run: goreleaser build --clean --snapshot --single-target --output ims-scope-k8s-proxy
 
       # Docker Hub refuses anonymous pulls at times, with "unauthorized:
       # incorrect username or password", and mirror.gcr.io serves the same
@@ -120,12 +120,12 @@ jobs:
 
       - name: Run binary in the background
         run: |
-          ./freelens-k8s-proxy proxy > freelens-k8s-proxy.log &
-          echo $! > freelens-k8s-proxy.pid
+          ./ims-scope-k8s-proxy proxy > ims-scope-k8s-proxy.log &
+          echo $! > ims-scope-k8s-proxy.pid
           sleep 5
-          cat freelens-k8s-proxy.log
+          cat ims-scope-k8s-proxy.log
 
       - name: Test the output
         run: |-
-          url=http://$(grep ^starting freelens-k8s-proxy.log | sed 's/.* //')/version
+          url=http://$(grep ^starting ims-scope-k8s-proxy.log | sed 's/.* //')/version
           curl -fsS $url | yq -pj -oj -I0 -e '.' | grep platform

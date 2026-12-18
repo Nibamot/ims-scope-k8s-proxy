@@ -1,15 +1,15 @@
-# Agent Guide: Freelens K8s Proxy Development
+# Agent Guide: IMS-Scope K8s Proxy Development
 
 ## Overview
 
-This guide helps AI agents understand the Freelens K8s Proxy codebase, common
+This guide helps AI agents understand the IMS-Scope K8s Proxy codebase, common
 development tasks, troubleshooting patterns, and key architectural decisions.
 Use this as a reference when working on the project.
 
-**freelens-k8s-proxy** is a more secure alternative to `kubectl proxy`. It is a
+**ims-scope-k8s-proxy** is a more secure alternative to `kubectl proxy`. It is a
 single Go binary with subcommands: `proxy` starts an HTTP(S) proxy to the
 Kubernetes API server using a kubeconfig, with optional TLS support, and
-`credential` is an exec credential plugin for the kubeconfigs that Freelens
+`credential` is an exec credential plugin for the kubeconfigs that IMS-Scope
 generates.
 
 - **`main.go`** — Entry point; the root, `proxy` and `version` commands
@@ -117,7 +117,7 @@ make build
 ## Project Structure
 
 ```text
-freelens-k8s-proxy/
+ims-scope-k8s-proxy/
 ├── main.go              # Entry point, root, proxy and version commands
 ├── credential.go        # credential subcommand
 ├── credential_test.go   # Tests of the credential subcommand
@@ -143,15 +143,15 @@ freelens-k8s-proxy/
 
 The command line is parsed with [cobra](https://github.com/spf13/cobra), and
 the settings are read with [viper](https://github.com/spf13/viper) from flags
-and from variables with the prefix `FREELENS_PROXY_`.
+and from variables with the prefix `IMS_SCOPE_PROXY_`.
 
 | Command                         | Purpose                                |
 | ------------------------------- | -------------------------------------- |
-| `freelens-k8s-proxy`            | Help only                              |
-| `freelens-k8s-proxy proxy`      | The proxy                              |
-| `freelens-k8s-proxy credential` | `ExecCredential` on stdout             |
-| `freelens-k8s-proxy version`    | JSON with `gitVersion` and `gitCommit` |
-| `freelens-k8s-proxy --version`  | Plain text from cobra                  |
+| `ims-scope-k8s-proxy`            | Help only                              |
+| `ims-scope-k8s-proxy proxy`      | The proxy                              |
+| `ims-scope-k8s-proxy credential` | `ExecCredential` on stdout             |
+| `ims-scope-k8s-proxy version`    | JSON with `gitVersion` and `gitCommit` |
+| `ims-scope-k8s-proxy --version`  | Plain text from cobra                  |
 
 To add a new subcommand:
 
@@ -159,13 +159,13 @@ To add a new subcommand:
    `RunE`, in a file of its own when it is more than a few lines
 2. Register it with `rootCmd.AddCommand` in `newRootCmd()`
 3. Bind its settings on the `*viper.Viper` passed from `newRootCmd()`, with
-   `BindEnv` for the `FREELENS_PROXY_` variable and `BindPFlags` for flags
+   `BindEnv` for the `IMS_SCOPE_PROXY_` variable and `BindPFlags` for flags
 4. Write to `cmd.OutOrStdout()` and return errors instead of exiting, so that
    cobra prints them on stderr and the tests can capture the output
 5. Follow the same pattern of writing JSON to stdout for machine-readable
    output
 
-Secrets (`FREELENS_PROXY_CERT`, `FREELENS_PROXY_KEY`, `FREELENS_PROXY_TOKEN`)
+Secrets (`IMS_SCOPE_PROXY_CERT`, `IMS_SCOPE_PROXY_KEY`, `IMS_SCOPE_PROXY_TOKEN`)
 have no flags, because a value on the command line is visible in `ps`. Never
 put them into an error message or a log.
 
@@ -177,10 +177,10 @@ from environment variables and flags of the `proxy` subcommand:
 | Variable                    | Flag           | Purpose                     |
 | --------------------------- | -------------- | --------------------------- |
 | `KUBECONFIG`                | `--kubeconfig` | Path to kubeconfig file     |
-| `FREELENS_PROXY_CONTEXT`    | `--context`    | Kubeconfig context name     |
-| `FREELENS_PROXY_API_PREFIX` | `--api-prefix` | URL prefix for API requests |
-| `FREELENS_PROXY_CERT`       | none           | TLS certificate (PEM)       |
-| `FREELENS_PROXY_KEY`        | none           | TLS private key (PEM)       |
+| `IMS_SCOPE_PROXY_CONTEXT`    | `--context`    | Kubeconfig context name     |
+| `IMS_SCOPE_PROXY_API_PREFIX` | `--api-prefix` | URL prefix for API requests |
+| `IMS_SCOPE_PROXY_CERT`       | none           | TLS certificate (PEM)       |
+| `IMS_SCOPE_PROXY_KEY`        | none           | TLS private key (PEM)       |
 
 `KUBECONFIG` is not bound in viper on purpose. `--kubeconfig` becomes the
 explicit path of `ConfigFlags`, which is a single file, so a `KUBECONFIG`
@@ -195,7 +195,7 @@ started the proxy without a subcommand. v2 does neither.
 ### Changing the Credential Subcommand
 
 `credential` is a Kubernetes exec credential plugin. It prints an
-`ExecCredential` with the token from `FREELENS_PROXY_TOKEN`, and its
+`ExecCredential` with the token from `IMS_SCOPE_PROXY_TOKEN`, and its
 `apiVersion` follows `KUBERNETES_EXEC_INFO` (`v1` or `v1beta1`, `v1` when the
 variable is absent). It reads no kubeconfig, opens no listener and makes no
 network call, and prints nothing on stdout when it fails. The tests in
@@ -213,7 +213,7 @@ make build              # Verify build still works
 
 ```bash
 make build
-KUBECONFIG=~/.kube/config ./freelens-k8s-proxy proxy
+KUBECONFIG=~/.kube/config ./ims-scope-k8s-proxy proxy
 ```
 
 ## Troubleshooting Patterns
@@ -231,7 +231,7 @@ KUBECONFIG=~/.kube/config ./freelens-k8s-proxy proxy
 1. Verify `KUBECONFIG` or `--kubeconfig` points to valid files
 2. Check `kubectl cluster-info` works with the same kubeconfig
 3. Ensure TLS certificates are valid if using
-   `FREELENS_PROXY_CERT`/`FREELENS_PROXY_KEY`
+   `IMS_SCOPE_PROXY_CERT`/`IMS_SCOPE_PROXY_KEY`
 4. Check the proxy is listening: look for `starting to serve on` in output
 
 ### Linting Errors
@@ -319,7 +319,7 @@ making it compatible with tooling that parses Kubernetes version information:
 
 ### TLS Support
 
-Optional TLS is configured via `FREELENS_PROXY_CERT` and `FREELENS_PROXY_KEY`
+Optional TLS is configured via `IMS_SCOPE_PROXY_CERT` and `IMS_SCOPE_PROXY_KEY`
 environment variables. When both are set, the proxy listens with TLS 1.2+ and
 a curated set of cipher suites. When absent, it listens on plain HTTP.
 
@@ -491,7 +491,7 @@ claude/issue-<number>-<short-slug>
 
 ### Pull Requests from Forks
 
-The `origin` remote is always `freelensapp/freelens-k8s-proxy`, for fork PRs
+The `origin` remote is always `Nibamot/ims-scope-k8s-proxy`, for fork PRs
 too: their commits are checked out through the pull ref.
 
 A PR from a fork runs in review mode, because its code is untrusted and the
@@ -503,11 +503,11 @@ that needs changes is handled.
 
 ### Fork PRs: Review Only
 
-A PR from a fork (different owner than `freelensapp`) gets a review and
+A PR from a fork (different owner than `Nibamot`) gets a review and
 nothing else: no commits, no pushes, no branches. Its code is untrusted, and
 the head of a fork PR can change between the moment a maintainer looks at it
 and the moment the workflow checks it out, so nothing taken from the checkout
-may reach `freelensapp/freelens-k8s-proxy`.
+may reach `Nibamot/ims-scope-k8s-proxy`.
 
 When a fork PR needs changes, a maintainer first copies the exact commit they
 reviewed to a branch in this repository. From then on it is a

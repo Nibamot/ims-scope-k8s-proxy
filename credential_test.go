@@ -27,7 +27,7 @@ func setEnv(t *testing.T, key string, value *string) {
 func runCredentialCmd(t *testing.T, token *string, execInfo *string) (string, string, error) {
 	t.Helper()
 
-	setEnv(t, "FREELENS_PROXY_TOKEN", token)
+	setEnv(t, "IMS_SCOPE_PROXY_TOKEN", token)
 	setEnv(t, "KUBERNETES_EXEC_INFO", execInfo)
 
 	var stdout, stderr bytes.Buffer
@@ -120,12 +120,12 @@ func TestCredentialError(t *testing.T) {
 		{
 			name:    "missing token",
 			token:   nil,
-			message: "FREELENS_PROXY_TOKEN",
+			message: "IMS_SCOPE_PROXY_TOKEN",
 		},
 		{
 			name:    "empty token",
 			token:   ptr(""),
-			message: "FREELENS_PROXY_TOKEN",
+			message: "IMS_SCOPE_PROXY_TOKEN",
 		},
 		{
 			name:     "unsupported apiVersion",
