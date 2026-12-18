@@ -36,8 +36,8 @@ type ExecCredentialStatus struct {
 func newCredentialCmd(v *viper.Viper) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "credential",
-		Short: "Print an ExecCredential with the token from FREELENS_PROXY_TOKEN",
-		Long: "Print an ExecCredential with the token from FREELENS_PROXY_TOKEN, for\n" +
+		Short: "Print an ExecCredential with the token from IMS_SCOPE_PROXY_TOKEN",
+		Long: "Print an ExecCredential with the token from IMS_SCOPE_PROXY_TOKEN, for\n" +
 			"users[].exec of a kubeconfig. It reads no kubeconfig and makes no\n" +
 			"network call.",
 		Args: cobra.NoArgs,

@@ -26,7 +26,7 @@ var (
 
 // Every setting but the kubeconfig, which keeps its standard name, is read
 // from a variable with this prefix.
-const envPrefix = "FREELENS_PROXY"
+const envPrefix = "IMS_SCOPE_PROXY"
 
 type VersionData struct {
 	Version string `json:"gitVersion"`
@@ -46,7 +46,7 @@ func newRootCmd() *cobra.Command {
 
 	// Without a subcommand the root command prints the help.
 	rootCmd := &cobra.Command{
-		Use:     "freelens-k8s-proxy",
+		Use:     "ims-scope-k8s-proxy",
 		Short:   "More secure alternative to kubectl proxy",
 		Version: version,
 		// Usage is for a mistake in the command line, not for a failure of
@@ -91,8 +91,8 @@ func newProxyCmd(v *viper.Viper) *cobra.Command {
 	}
 
 	cmd.Flags().String("kubeconfig", "", "path to the kubeconfig file (env KUBECONFIG)")
-	cmd.Flags().String("context", "", "name of the kubeconfig context (env FREELENS_PROXY_CONTEXT)")
-	cmd.Flags().String("api-prefix", "", "URL prefix for API requests (env FREELENS_PROXY_API_PREFIX)")
+	cmd.Flags().String("context", "", "name of the kubeconfig context (env IMS_SCOPE_PROXY_CONTEXT)")
+	cmd.Flags().String("api-prefix", "", "URL prefix for API requests (env IMS_SCOPE_PROXY_API_PREFIX)")
 
 	_ = v.BindPFlags(cmd.Flags())
 	_ = v.BindEnv("context")
@@ -127,7 +127,7 @@ func runProxy(cmd *cobra.Command, v *viper.Viper) error {
 
 	out := cmd.OutOrStdout()
 
-	_, _ = fmt.Fprintf(out, "~~ Freelens K8s Proxy, '%s' ~~\n", version)
+	_, _ = fmt.Fprintf(out, "~~ IMS-Scope K8s Proxy, '%s' ~~\n", version)
 	if kubeconfig != "" {
 		_, _ = fmt.Fprintf(out, "kubeconfig: %s\n", kubeconfig)
 	} else {
@@ -186,7 +186,7 @@ func runProxy(cmd *cobra.Command, v *viper.Viper) error {
 	httpServer := &http.Server{
 		Handler: mux,
 		// Go allows 250 concurrent streams by default, and every watch holds
-		// one for hours. Match the limit the Freelens proxy gives the renderer.
+		// one for hours. Match the limit the IMS-Scope proxy gives the renderer.
 		HTTP2: &http.HTTP2Config{MaxConcurrentStreams: 1000},
 	}
 
@@ -226,7 +226,7 @@ func getListener(proxyCert string, proxyKey string) (net.Listener, error) {
 	return tls.Listen("tcp", proxyAddr, &tls.Config{
 		Certificates: []tls.Certificate{cert},
 		// Offer HTTP/2 through ALPN. A client that sends no ALPN, as the
-		// current Freelens does, and upgrades (exec, attach, port-forward),
+		// current IMS-Scope does, and upgrades (exec, attach, port-forward),
 		// which need a hijackable HTTP/1.1 connection, stay on HTTP/1.1.
 		NextProtos: []string{"h2", "http/1.1"},
 		MinVersion: tls.VersionTLS12, // Set the minimum version of TLS to 1.2

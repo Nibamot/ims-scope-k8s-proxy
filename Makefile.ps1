@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
 
-$env:NAME = "freelens-k8s-proxy"
+$env:NAME = "ims-scope-k8s-proxy"
 
 ## Read .env
 if (Test-Path -Path ".env" -PathType Leaf) {

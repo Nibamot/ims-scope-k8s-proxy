@@ -215,8 +215,8 @@ func TestUpgradePipe(t *testing.T) {
 			})
 
 			p := startProxy(t, map[string]string{
-				"KUBECONFIG":                kubeconfig,
-				"FREELENS_PROXY_API_PREFIX": tt.apiPrefix,
+				"KUBECONFIG":                 kubeconfig,
+				"IMS_SCOPE_PROXY_API_PREFIX": tt.apiPrefix,
 			})
 
 			conn, br, resp := upgrade(t, p.addr, tt.path+"?command=sh&stdin=true")
@@ -259,8 +259,8 @@ func TestUpgradeOutsidePrefix(t *testing.T) {
 	})
 
 	p := startProxy(t, map[string]string{
-		"KUBECONFIG":                kubeconfig,
-		"FREELENS_PROXY_API_PREFIX": "foo",
+		"KUBECONFIG":                 kubeconfig,
+		"IMS_SCOPE_PROXY_API_PREFIX": "foo",
 	})
 
 	_, _, resp := upgrade(t, p.addr, "/api/v1/namespaces/default/pods/p/exec")

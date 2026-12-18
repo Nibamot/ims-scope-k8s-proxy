@@ -1,4 +1,4 @@
-NAME := freelens-k8s-proxy
+NAME := ims-scope-k8s-proxy
 
 ifneq (,$(wildcard .env))
 	include .env
