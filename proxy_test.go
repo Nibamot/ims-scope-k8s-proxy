@@ -286,7 +286,7 @@ func TestProxyAPIPrefix(t *testing.T) {
 			kubeconfig := writeKubeconfig(t, map[string]*fakeAPIServer{"a": server}, "a")
 
 			p := startProxy(t, map[string]string{
-				"KUBECONFIG":                kubeconfig,
+				"KUBECONFIG":                 kubeconfig,
 				"IMS_SCOPE_PROXY_API_PREFIX": tt.apiPrefix,
 			})
 
@@ -385,7 +385,7 @@ func TestProxyKubeconfigList(t *testing.T) {
 
 	// As for kubectl, KUBECONFIG may list several files, which are merged.
 	p := startProxy(t, map[string]string{
-		"KUBECONFIG":             first + string(filepath.ListSeparator) + second,
+		"KUBECONFIG":              first + string(filepath.ListSeparator) + second,
 		"IMS_SCOPE_PROXY_CONTEXT": "b",
 	})
 
@@ -450,7 +450,7 @@ func TestProxyTLS(t *testing.T) {
 	cert, key, pool := selfSignedCert(t)
 
 	p := startProxy(t, map[string]string{
-		"KUBECONFIG":          kubeconfig,
+		"KUBECONFIG":           kubeconfig,
 		"IMS_SCOPE_PROXY_CERT": cert,
 		"IMS_SCOPE_PROXY_KEY":  key,
 	})
@@ -542,7 +542,7 @@ func TestProxyStartError(t *testing.T) {
 		{
 			name: "invalid certificate",
 			env: map[string]string{
-				"KUBECONFIG":          kubeconfig,
+				"KUBECONFIG":           kubeconfig,
 				"IMS_SCOPE_PROXY_CERT": "not a certificate",
 				"IMS_SCOPE_PROXY_KEY":  "not a key",
 			},

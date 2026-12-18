@@ -215,7 +215,7 @@ func TestUpgradePipe(t *testing.T) {
 			})
 
 			p := startProxy(t, map[string]string{
-				"KUBECONFIG":                kubeconfig,
+				"KUBECONFIG":                 kubeconfig,
 				"IMS_SCOPE_PROXY_API_PREFIX": tt.apiPrefix,
 			})
 
@@ -259,7 +259,7 @@ func TestUpgradeOutsidePrefix(t *testing.T) {
 	})
 
 	p := startProxy(t, map[string]string{
-		"KUBECONFIG":                kubeconfig,
+		"KUBECONFIG":                 kubeconfig,
 		"IMS_SCOPE_PROXY_API_PREFIX": "foo",
 	})
 
