@@ -126,7 +126,8 @@ or when its output is piped it reports through the exit status alone. Use
 
 ## License
 
-This repository is a fork of [lens-k8s-proxy](https://github.com/lensapp/lens-k8s-proxy/tree/main).
+This repository is a fork of [freelens-k8s-proxy](https://github.com/freelensapp/freelens-k8s-proxy),
+which is itself a fork of [lens-k8s-proxy](https://github.com/lensapp/lens-k8s-proxy/tree/main).
 
 Copyright (c) 2024-2025 Freelens Authors.
 
