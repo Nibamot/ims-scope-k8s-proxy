@@ -158,6 +158,7 @@ func proxyEnv(t *testing.T, env map[string]string) {
 		"IMS_SCOPE_PROXY_API_PREFIX",
 		"IMS_SCOPE_PROXY_CERT",
 		"IMS_SCOPE_PROXY_KEY",
+		"IMS_SCOPE_PROXY_EXIT_WITH_STDIN",
 	} {
 		t.Setenv(key, env[key])
 	}
@@ -168,6 +169,14 @@ func proxyEnv(t *testing.T, env map[string]string) {
 func executeProxy(t *testing.T, env map[string]string, args ...string) (*runningProxy, string, error) {
 	t.Helper()
 
+	return executeProxyWithStdin(t, env, nil, args...)
+}
+
+// executeProxyWithStdin is executeProxy with the given stdin, or the stdin
+// of the test run when it is nil.
+func executeProxyWithStdin(t *testing.T, env map[string]string, stdin io.Reader, args ...string) (*runningProxy, string, error) {
+	t.Helper()
+
 	proxyEnv(t, env)
 
 	out := &proxyOutput{addr: make(chan string, 1)}
@@ -176,6 +185,10 @@ func executeProxy(t *testing.T, env map[string]string, args ...string) (*running
 	cmd.SetArgs(append([]string{"proxy"}, args...))
 	cmd.SetOut(out)
 	cmd.SetErr(io.Discard)
+
+	if stdin != nil {
+		cmd.SetIn(stdin)
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	result := make(chan error, 1)
@@ -588,5 +601,96 @@ func TestProxyStop(t *testing.T) {
 	if conn, err := net.DialTimeout("tcp", p.addr, time.Second); err == nil {
 		_ = conn.Close()
 		t.Error("the proxy still listens after it stopped")
+	}
+}
+
+// startProxyWithStdin starts the proxy with a pipe as its stdin and returns
+// the writing end, which stands for the app that started it.
+func startProxyWithStdin(t *testing.T, env map[string]string, args ...string) (*runningProxy, *io.PipeWriter) {
+	t.Helper()
+
+	r, w := io.Pipe()
+	t.Cleanup(func() { _ = w.Close() })
+
+	p, _, err := executeProxyWithStdin(t, env, r, args...)
+
+	if err != nil {
+		t.Fatalf("the proxy failed to start: %v", err)
+	}
+
+	return p, w
+}
+
+// waitForOutput waits until the output of the proxy contains want.
+func waitForOutput(p *runningProxy, want string, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+
+	for time.Now().Before(deadline) {
+		if strings.Contains(p.out.String(), want) {
+			return true
+		}
+
+		time.Sleep(20 * time.Millisecond)
+	}
+
+	return false
+}
+
+func TestProxyStopsWhenStdinCloses(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+		args []string
+	}{
+		{name: "variable", env: map[string]string{"IMS_SCOPE_PROXY_EXIT_WITH_STDIN": "true"}},
+		{name: "flag", args: []string{"--exit-with-stdin"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := newFakeAPIServer(t, "a")
+			env := map[string]string{"KUBECONFIG": writeKubeconfig(t, map[string]*fakeAPIServer{"a": server}, "a")}
+
+			for key, value := range tt.env {
+				env[key] = value
+			}
+
+			p, stdin := startProxyWithStdin(t, env, tt.args...)
+
+			if status, _ := getVersion(t, testClient, "http://"+p.addr+"/version"); status != http.StatusOK {
+				t.Fatalf("got %d before stdin closed, want 200", status)
+			}
+
+			_ = stdin.Close()
+
+			if !waitForOutput(p, "shutting down", 10*time.Second) {
+				t.Fatalf("the proxy did not stop when stdin closed; output:\n%s", p.out.String())
+			}
+
+			if !strings.Contains(p.out.String(), "stdin closed") {
+				t.Errorf("the output does not say why the proxy stopped:\n%s", p.out.String())
+			}
+
+			if err := p.stop(t); err != nil {
+				t.Errorf("the proxy stopped with an error: %v", err)
+			}
+		})
+	}
+}
+
+func TestProxyIgnoresStdinByDefault(t *testing.T) {
+	server := newFakeAPIServer(t, "a")
+	kubeconfig := writeKubeconfig(t, map[string]*fakeAPIServer{"a": server}, "a")
+
+	p, stdin := startProxyWithStdin(t, map[string]string{"KUBECONFIG": kubeconfig})
+
+	_ = stdin.Close()
+
+	if waitForOutput(p, "shutting down", 500*time.Millisecond) {
+		t.Fatal("the proxy stopped when stdin closed without the setting")
+	}
+
+	if status, _ := getVersion(t, testClient, "http://"+p.addr+"/version"); status != http.StatusOK {
+		t.Fatalf("got %d after stdin closed, want 200", status)
 	}
 }

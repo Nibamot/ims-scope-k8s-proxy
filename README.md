@@ -27,14 +27,15 @@ renamed so that it does not clash with the Freelens binary: the binary is
 `IMS_SCOPE_PROXY_TOKEN` is for `credential`, the others are for `proxy`. A
 flag takes precedence over its variable.
 
-| Variable                    | Flag           | Purpose                     |
-| --------------------------- | -------------- | --------------------------- |
-| `KUBECONFIG`                | `--kubeconfig` | Path to the kubeconfig file |
-| `IMS_SCOPE_PROXY_CONTEXT`    | `--context`    | Kubeconfig context name     |
-| `IMS_SCOPE_PROXY_API_PREFIX` | `--api-prefix` | URL prefix for API requests |
-| `IMS_SCOPE_PROXY_CERT`       | none           | TLS certificate (PEM)       |
-| `IMS_SCOPE_PROXY_KEY`        | none           | TLS private key (PEM)       |
-| `IMS_SCOPE_PROXY_TOKEN`      | none           | Token for `credential`      |
+| Variable                          | Flag                | Purpose                     |
+| --------------------------------- | ------------------- | --------------------------- |
+| `KUBECONFIG`                      | `--kubeconfig`      | Path to the kubeconfig file |
+| `IMS_SCOPE_PROXY_CONTEXT`         | `--context`         | Kubeconfig context name     |
+| `IMS_SCOPE_PROXY_API_PREFIX`      | `--api-prefix`      | URL prefix for API requests |
+| `IMS_SCOPE_PROXY_EXIT_WITH_STDIN` | `--exit-with-stdin` | Stop when stdin closes      |
+| `IMS_SCOPE_PROXY_CERT`            | none                | TLS certificate (PEM)       |
+| `IMS_SCOPE_PROXY_KEY`             | none                | TLS private key (PEM)       |
+| `IMS_SCOPE_PROXY_TOKEN`           | none                | Token for `credential`      |
 
 `KUBECONFIG` works as for kubectl: it may list several files, and without it
 the proxy reads `~/.kube/config`. `--kubeconfig` names a single file.
@@ -45,6 +46,12 @@ for `credential`, would end up in the `args` of the kubeconfig.
 The proxy listens on a random port of `127.0.0.1` and prints
 `starting to serve on <address>`. With `IMS_SCOPE_PROXY_CERT` and
 `IMS_SCOPE_PROXY_KEY` it listens with TLS, otherwise with plain HTTP.
+
+With `IMS_SCOPE_PROXY_EXIT_WITH_STDIN=true` the proxy stops when its stdin
+closes. IMS-Scope starts it with a pipe as stdin and never writes to it, so
+when the app ends, even by a crash or a kill, the pipe closes and the proxy
+stops with it instead of running on as an orphan. It is off by default, as a
+stdin of `/dev/null` would stop the proxy at once.
 
 ### Credential
 

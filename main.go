@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -93,10 +95,12 @@ func newProxyCmd(v *viper.Viper) *cobra.Command {
 	cmd.Flags().String("kubeconfig", "", "path to the kubeconfig file (env KUBECONFIG)")
 	cmd.Flags().String("context", "", "name of the kubeconfig context (env IMS_SCOPE_PROXY_CONTEXT)")
 	cmd.Flags().String("api-prefix", "", "URL prefix for API requests (env IMS_SCOPE_PROXY_API_PREFIX)")
+	cmd.Flags().Bool("exit-with-stdin", false, "stop when stdin closes (env IMS_SCOPE_PROXY_EXIT_WITH_STDIN)")
 
 	_ = v.BindPFlags(cmd.Flags())
 	_ = v.BindEnv("context")
 	_ = v.BindEnv("api-prefix")
+	_ = v.BindEnv("exit-with-stdin")
 
 	// The TLS certificate and key have no flags: a value on the command line
 	// is visible in ps.
@@ -126,6 +130,25 @@ func runProxy(cmd *cobra.Command, v *viper.Viper) error {
 	defer stop()
 
 	out := cmd.OutOrStdout()
+
+	// The app that starts the proxy holds a pipe to its stdin open and never
+	// writes to it. However the app ends, a crash or a kill included, the
+	// pipe closes, and with this setting the proxy stops with it instead of
+	// serving on, and holding its cluster connections, as an orphan. It is a
+	// setting because a stdin of /dev/null would stop the proxy at once.
+	if v.GetBool("exit-with-stdin") {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithCancel(ctx)
+		defer cancel()
+
+		in := cmd.InOrStdin()
+
+		go func() {
+			_, _ = io.Copy(io.Discard, in)
+			_, _ = fmt.Fprintln(out, "stdin closed")
+			cancel()
+		}()
+	}
 
 	_, _ = fmt.Fprintf(out, "~~ IMS-Scope K8s Proxy, '%s' ~~\n", version)
 	if kubeconfig != "" {
